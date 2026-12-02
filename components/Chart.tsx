@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { money, pct } from "../lib/format";
 import type { HarbourResult } from "../lib/harbour";
 
@@ -23,7 +23,18 @@ export function Swatch({ k }: { k: string }) {
 }
 
 export default function Chart({ data }: { data: HarbourResult }) {
-  const W = 960, H = 380, L = 52, R = 64, T = 16, B = 30;
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => setCompact(e.contentRect.width < 560));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // On a phone the chart is redrawn taller with larger type, instead of shrinking the desktop drawing.
+  const W = compact ? 480 : 960, H = compact ? 400 : 380, L = compact ? 44 : 52, R = compact ? 50 : 64, T = 16, B = 30;
+  const FS = compact ? 13 : 12;
   const clip = useId().replace(/:/g, "");
   const svgRef = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<number | null>(null);
@@ -36,8 +47,8 @@ export default function Chart({ data }: { data: HarbourResult }) {
   const y = (v: number) => T + ((hi - v) / (hi - lo)) * (H - T - B);
   const path = (vals: number[]) => vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   const dates = data.options[0].timeline.map((t) => t.date);
-  const xt = [0, Math.floor((n - 1) / 2), n - 1];
-  const step = hi - lo > 40 ? 10 : 5;
+  const xt = compact ? [0, n - 1] : [0, Math.floor((n - 1) / 2), n - 1];
+  const step = hi - lo > 40 || compact ? 10 : 5;
   const yt: number[] = [];
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) yt.push(v);
 
@@ -57,10 +68,10 @@ export default function Chart({ data }: { data: HarbourResult }) {
   const order = h === null ? [] : [...rel].sort((a, b) => b.vals[h] - a.vals[h]);
 
   return (
-    <div className="panel chart">
+    <div className="panel chart" ref={wrapRef}>
       <div className="readout" aria-live="polite">
         {h === null ? (
-          <span className="mono dim">MOVE ACROSS THE CHART TO READ ANY DAY →</span>
+          <span className="mono dim">{compact ? "DRAG ACROSS THE CHART TO READ ANY DAY" : "MOVE ACROSS THE CHART TO READ ANY DAY →"}</span>
         ) : (
           <>
             <strong className="mono">{dates[h]}</strong>
@@ -79,7 +90,7 @@ export default function Chart({ data }: { data: HarbourResult }) {
         {yt.map((v) => (
           <g key={v}>
             <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#0c0c0c" strokeWidth="1" strokeDasharray="1 5" opacity="0.35" />
-            <text x={L - 8} y={y(v) + 4} fontSize="12" fill="#0c0c0c" textAnchor="end" fontFamily="'Space Mono', ui-monospace, monospace">{v > 0 ? "+" : ""}{v.toFixed(0)}%</text>
+            <text x={L - 8} y={y(v) + 4} fontSize={FS} fill="#0c0c0c" textAnchor="end" fontFamily="'Space Mono', ui-monospace, monospace">{v > 0 ? "+" : ""}{v.toFixed(0)}%</text>
           </g>
         ))}
         <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} stroke={STYLE.CASH.stroke} strokeDasharray={STYLE.CASH.dash} strokeWidth={STYLE.CASH.width} />
@@ -102,7 +113,7 @@ export default function Chart({ data }: { data: HarbourResult }) {
             );
           })}
           {ends.map((e) => (
-            <text key={e.key} x={W - R + 8} y={e.y + 4} fontSize="11" fontWeight="700" fontFamily="'Space Mono', ui-monospace, monospace" fill="#0c0c0c">{STYLE[e.key]?.short}</text>
+            <text key={e.key} x={W - R + 8} y={e.y + 4} fontSize={FS - 1} fontWeight="700" fontFamily="'Space Mono', ui-monospace, monospace" fill="#0c0c0c">{STYLE[e.key]?.short}</text>
           ))}
         </g>
         {h !== null && (
@@ -112,7 +123,7 @@ export default function Chart({ data }: { data: HarbourResult }) {
           </g>
         )}
         {xt.map((i) => (
-          <text key={i} x={x(i)} y={H - 8} fontSize="12" fill="#0c0c0c" fontFamily="'Space Mono', ui-monospace, monospace" textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"}>{dates[i]}</text>
+          <text key={i} x={x(i)} y={H - 8} fontSize={FS} fill="#0c0c0c" fontFamily="'Space Mono', ui-monospace, monospace" textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"}>{dates[i]}</text>
         ))}
       </svg>
       <div className="legend mono">

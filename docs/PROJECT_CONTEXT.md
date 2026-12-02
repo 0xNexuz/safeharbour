@@ -38,6 +38,8 @@ One question: "Where should I keep my savings, and can I trust it?" Returns repl
 - 2026-12-02: Owner confirmed on the deployment that all 19 currencies load and the comparison table fills in.
 - 2026-12-02: UI redesigned (monochrome, drawer and index tabs, coinling mascots, motion). Checked in a headless browser in sample mode: 21 mascots, 19 picker tabs, chart hover readout, drawer opens, reduced-motion shows all content, no console errors, no horizontal overflow at 1280 and 390 px. 40 tests pass. Not yet seen in live mode.
 
+- 2026-12-02: Phone layout reworked (chart redrawn taller below 560 px, tables fitted without sideways scroll, touch targets, lighter hero). Checked at 360, 390 and 430 px with touch emulation: no page or table overflow, tap on chart updates the readout, no console errors.
+
 ## Known facts from the data
 - Dec 2025 to Dec 2026: USDT/NGN fell from about 1451 to 1356, so naira cash beat USDT, PAXG and BTC in naira terms.
 - USDC stayed within 0.05% of $1 on daily closes.

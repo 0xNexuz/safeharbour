@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Chart, { STYLE, Swatch } from "../components/Chart";
 import HeroArt from "../components/HeroArt";
 import Mascot, { type Mood } from "../components/Mascot";
@@ -34,6 +34,7 @@ export default function Page() {
   const [error, setError] = useState<{ error: string; hint?: string | null } | null>(null);
   const [loading, setLoading] = useState(false);
   const [compare, setCompare] = useState<CompareResult | null>(null);
+  const crewRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async (cur: string, amt: string) => {
     setLoading(true);
@@ -64,6 +65,10 @@ export default function Page() {
     setCurrency(c.code);
     setAmount(String(c.amount));
     load(c.code, String(c.amount));
+    // Keep the chosen coinling in view inside the horizontally scrolling row.
+    const row = crewRef.current;
+    const btn = row?.querySelector<HTMLElement>(`[data-code="${c.code}"]`);
+    if (row && btn) row.scrollTo({ left: btn.offsetLeft - row.clientWidth / 2 + btn.offsetWidth / 2, behavior: "smooth" });
     if (scroll) document.getElementById("verdict")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -106,9 +111,9 @@ export default function Page() {
             <h2>Pick your coinling</h2>
             <p className="mono dim">ONE PER CURRENCY · THEY SMILE WHERE THE CURRENCY GAINED ON THE DOLLAR THIS YEAR, AND SWEAT WHERE IT LOST</p>
           </div>
-          <div className="crew" role="list">
+          <div className="crew" role="list" ref={crewRef}>
             {CURRENCY_LIST.map((c, i) => (
-              <button key={c.code} type="button" role="listitem" className={`crew-tab ${c.code === currency ? "on" : ""}`} aria-pressed={c.code === currency} onClick={() => pick(c.code)} style={{ animationDelay: `${i * 0.03}s` }} title={c.name}>
+              <button key={c.code} data-code={c.code} type="button" role="listitem" className={`crew-tab ${c.code === currency ? "on" : ""}`} aria-pressed={c.code === currency} onClick={() => pick(c.code)} style={{ animationDelay: `${i * 0.03}s` }} title={c.name}>
                 <Mascot code={c.code} symbol={c.symbol} mood={moodFromDollarMove(moveOf(c.code))} size={44} idle={c.code === currency} title={`${c.name} mascot`} />
                 <span className="mono">{c.code}</span>
               </button>
@@ -162,12 +167,12 @@ export default function Page() {
               </div>
               <div className="panel scroll">
                 <table>
-                  <thead><tr><th>Option</th><th className="num">Put in</th><th className="num">Ended at</th><th className="num">Return</th><th className="num hide-s">Best point</th><th className="num hide-s">Worst point</th><th>Trust</th></tr></thead>
+                  <thead><tr><th>Option</th><th className="num hide-s">Put in</th><th className="num">Ended at</th><th className="num">Return</th><th className="num hide-s">Best point</th><th className="num hide-s">Worst point</th><th>Trust</th></tr></thead>
                   <tbody>
                     {data.options.map((o) => (
                       <tr key={o.key} className={o.key === data.verdict.winner ? "winner" : ""}>
                         <td><Swatch k={o.key} /> {o.label}{o.derived && <div className="mono small dim" title={o.derived}>derived series</div>}</td>
-                        <td className="num">{money(o.contributed, data.currency)}</td>
+                        <td className="num hide-s">{money(o.contributed, data.currency)}</td>
                         <td className="num">{money(o.finalValue, data.currency)}</td>
                         <td className="num"><Signed n={o.returnPct} /></td>
                         <td className="num hide-s">{o.bestAheadDate && o.bestAheadPct >= 0.05 ? `${pct(o.bestAheadPct)} · ${o.bestAheadDate}` : "never above"}</td>
@@ -190,12 +195,12 @@ export default function Page() {
               {compare && compare.available && (
                 <div className="panel scroll">
                   <table className="cmp">
-                    <thead><tr><th>Currency</th><th>Dollar vs currency</th><th>Best place</th><th className="num">USDT</th><th className="num">Gold</th><th className="num">Bitcoin</th></tr></thead>
+                    <thead><tr><th>Currency</th><th>Dollar vs currency</th><th>Best place</th><th className="num">USDT</th><th className="num hide-s">Gold</th><th className="num hide-s">Bitcoin</th></tr></thead>
                     <tbody>
                       {compare.rows.map((r) => {
                         const c = CURRENCY_LIST.find((x) => x.code === r.currency)!;
                         const get = (k: string) => r.returns.find((x) => x.key === k);
-                        const cell = (k: string) => { const v = get(k); return v ? <td className="num" title={v.bestAheadDate ? `Best point ${pct(v.bestAheadPct)} on ${v.bestAheadDate}` : undefined}><Signed n={v.returnPct} /></td> : <td className="num">n/a</td>; };
+                        const cell = (k: string, cls = "") => { const v = get(k); return v ? <td className={`num ${cls}`} title={v.bestAheadDate ? `Best point ${pct(v.bestAheadPct)} on ${v.bestAheadDate}` : undefined}><Signed n={v.returnPct} /></td> : <td className={`num ${cls}`}>n/a</td>; };
                         const m = r.dollarMovePct ?? 0;
                         return (
                           <tr key={r.currency} className={r.currency === data.currency ? "winner" : ""}>
@@ -212,7 +217,7 @@ export default function Page() {
                                   <span className="mono small">{r.dollarMovePct === null ? "n/a" : pct(r.dollarMovePct)}</span>
                                 </td>
                                 <td>{r.winnerLabel}</td>
-                                {cell("USDT")}{cell("PAXG")}{cell("BTC")}
+                                {cell("USDT")}{cell("PAXG", "hide-s")}{cell("BTC", "hide-s")}
                               </>
                             )}
                           </tr>
