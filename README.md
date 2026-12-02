@@ -24,6 +24,16 @@ Built for **Build with CMC: API Hackathon, Round 2** (DoraHacks). Track: **Data 
 
 All verdicts are deterministic code in `lib/`. There is no LLM in the loop.
 
+## Design
+
+Monochrome ink on paper. The savings options are filed as index tabs in a drawer, each currency has its own mascot (a "coinling"), and a trail of data fragments drifts off behind it, built from the figures of the current replay.
+
+- **Coinlings are original.** Each is assembled in code from the currency code alone (`components/Mascot.tsx`): a head feature and one accessory chosen by a hash, with the currency symbol on its belly. Nothing national is depicted.
+- **Their mood is data.** A coinling smiles where its currency gained on the dollar over the window and sweats where it lost ground.
+- **No colour carries meaning.** Lines differ by stroke style and are labelled at their ends; gains and losses use arrows; trust verdicts differ by fill pattern.
+- **Motion** is used for arrival and feedback only: tabs rise, the chart wipes in, totals count up, sections reveal on scroll. All of it is switched off under `prefers-reduced-motion`.
+- Fonts (Archivo, Space Mono) are bundled with the app; nothing is loaded from a third-party host at runtime.
+
 ## CoinMarketCap endpoints used
 
 | Endpoint | Used for |

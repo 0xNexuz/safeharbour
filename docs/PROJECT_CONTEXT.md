@@ -35,6 +35,9 @@ One question: "Where should I keep my savings, and can I trust it?" Returns repl
 - 2026-12-02: Owner confirmed LIVE mode on the Vercel deployment (safeharbour-phi.vercel.app) for PKR; one receipt showed 0 credits with an earlier timestamp, consistent with the Data Cache serving it.
 - 2026-12-02: Chart hover readout, collapsed receipts and removal of the public credit count checked in a headless browser (desktop and mobile), no console errors; 40 tests pass.
 
+- 2026-12-02: Owner confirmed on the deployment that all 19 currencies load and the comparison table fills in.
+- 2026-12-02: UI redesigned (monochrome, drawer and index tabs, coinling mascots, motion). Checked in a headless browser in sample mode: 21 mascots, 19 picker tabs, chart hover readout, drawer opens, reduced-motion shows all content, no console errors, no horizontal overflow at 1280 and 390 px. 40 tests pass. Not yet seen in live mode.
+
 ## Known facts from the data
 - Dec 2025 to Dec 2026: USDT/NGN fell from about 1451 to 1356, so naira cash beat USDT, PAXG and BTC in naira terms.
 - USDC stayed within 0.05% of $1 on daily closes.
@@ -47,6 +50,7 @@ One question: "Where should I keep my savings, and can I trust it?" Returns repl
 - 2026-12-02: Chart plots value against money put in, not absolute value, so differences are readable.
 
 - 2026-12-02: Owner authorised GitHub repo `0xNexuz/safeharbour` and a Vercel deploy. Owner asked for more currencies, best point per option and a cross-currency comparison.
+- 2026-12-02: Owner supplied three monochrome references (ink-cartoon site, filing-drawer poster, dissolving-head poster) and asked for one combined original artwork with currency mascots. Motifs taken: thick ink outlines and halftone, index tabs and a drawer, a drifting trail of fragments. No characters, wording or layouts copied.
 - 2026-12-02: Compare table uses derived local prices to stay inside the Basic plan's 50 requests a minute.
 
 ## Next authorised action
