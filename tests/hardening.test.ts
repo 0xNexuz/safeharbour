@@ -3,6 +3,7 @@ import { compareRow } from "../lib/compare-core";
 import { CURRENCIES, isCurrency } from "../lib/currencies";
 import { money, pct } from "../lib/format";
 import { findAsset, quotesToPoints } from "../lib/parse";
+import { clientKey, createLimiter } from "../lib/ratelimit";
 import { divideSeries, replayAsset } from "../lib/replay";
 import type { Point } from "../lib/types";
 
@@ -108,5 +109,34 @@ describe("currency allowlist and formatting", () => {
     expect(pct(-0.04)).toBe("0.0%");
     expect(pct(-0.06)).toBe("-0.1%");
     expect(pct(10.44)).toBe("+10.4%");
+  });
+});
+
+describe("rate limiter", () => {
+  it("allows up to the limit, then refuses with a retry time", () => {
+    const check = createLimiter(3, 60_000);
+    expect([1, 2, 3].map((i) => check("a", 1000 + i).ok)).toEqual([true, true, true]);
+    const blocked = check("a", 2000);
+    expect(blocked.ok).toBe(false);
+    expect(blocked.retryAfterSec).toBeGreaterThan(0);
+    expect(blocked.retryAfterSec).toBeLessThanOrEqual(60);
+  });
+  it("counts each client separately and forgets old hits", () => {
+    const check = createLimiter(1, 1000);
+    expect(check("a", 0).ok).toBe(true);
+    expect(check("b", 0).ok).toBe(true);
+    expect(check("a", 500).ok).toBe(false);
+    expect(check("a", 1001).ok).toBe(true);
+  });
+  it("does not grow without bound", () => {
+    const check = createLimiter(1, 60_000, 10);
+    for (let i = 0; i < 100; i++) check("k" + i, i);
+    expect(check("k0", 200).ok).toBe(true); // evicted long ago, so it starts fresh
+  });
+  it("takes the first forwarded address and caps its length", () => {
+    const req = (h: Record<string, string>) => new Request("http://x/", { headers: h });
+    expect(clientKey(req({ "x-forwarded-for": "1.2.3.4, 9.9.9.9" }))).toBe("1.2.3.4");
+    expect(clientKey(req({}))).toBe("unknown");
+    expect(clientKey(req({ "x-forwarded-for": "a".repeat(500) })).length).toBe(64);
   });
 });

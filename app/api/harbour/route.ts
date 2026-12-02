@@ -1,10 +1,17 @@
 import { NextResponse } from "next/server";
 import { CURRENCIES, isCurrency } from "../../../lib/currencies";
 import { HarbourError, buildHarbour } from "../../../lib/harbour";
+import { clientKey, createLimiter } from "../../../lib/ratelimit";
 
 export const dynamic = "force-dynamic";
 
+const limit = createLimiter(60, 60_000);
+
 export async function GET(req: Request) {
+  const gate = limit(clientKey(req));
+  if (!gate.ok) {
+    return NextResponse.json({ error: "Too many requests. Try again shortly." }, { status: 429, headers: { "Retry-After": String(gate.retryAfterSec) } });
+  }
   const q = new URL(req.url).searchParams;
   const currency = (q.get("currency") ?? "NGN").toUpperCase();
   const amountRaw = q.get("amount") ?? "50000";

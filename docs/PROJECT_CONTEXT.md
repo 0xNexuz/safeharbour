@@ -40,6 +40,8 @@ One question: "Where should I keep my savings, and can I trust it?" Returns repl
 
 - 2026-12-02: Phone layout reworked (chart redrawn taller below 560 px, tables fitted without sideways scroll, touch targets, lighter hero). Checked at 360, 390 and 430 px with touch emulation: no page or table overflow, tap on chart updates the readout, no console errors.
 
+- 2026-12-02: MIT licence added; per-client rate limit on both API routes (best effort per instance) with 4 unit tests; 44 tests pass. Demo video cut (1:54). README still needs the video and X post links.
+
 ## Known facts from the data
 - Dec 2025 to Dec 2026: USDT/NGN fell from about 1451 to 1356, so naira cash beat USDT, PAXG and BTC in naira terms.
 - USDC stayed within 0.05% of $1 on daily closes.

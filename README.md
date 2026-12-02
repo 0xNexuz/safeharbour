@@ -6,7 +6,7 @@ Crypto returns are quoted in dollars. Savers in Nigeria, Turkey or Argentina liv
 
 Built for **Build with CMC: API Hackathon, Round 2** (DoraHacks). Track: **Data and Visualisation**.
 
-- Live demo: _TODO after deploy_
+- Live demo: https://safeharbour-phi.vercel.app
 - Demo video: _TODO_
 - X post (#BuildwithCMC): _TODO_
 
@@ -61,7 +61,7 @@ The code that makes the call is `lib/cmc.ts`. In the running app, open **Receipt
 npm install
 cp .env.example .env.local   # add CMC_API_KEY
 npm run dev                  # http://localhost:3000
-npm test                     # 40 unit tests, no network
+npm test                     # 44 unit tests, no network
 ```
 
 Without a key the app runs in SAMPLE mode on the captured naira data. `?mode=sample` on the API forces it.
@@ -93,8 +93,13 @@ Without a key the app runs in SAMPLE mode on the captured naira data. `?mode=sam
 
 - The key is read from `CMC_API_KEY` on the server and sent only as a request header. Tests assert it never appears in a URL, a receipt or an error.
 - Currencies are a fixed allowlist and the data window is fixed, so a visitor cannot vary the upstream request. Responses are cached for 24 hours in Next's Data Cache. Worst case is about 100 upstream calls a day.
+- The app's own routes are rate limited per client address (60 a minute for a replay, 12 for the comparison). This is best effort on serverless, since each instance counts separately.
 - Inputs are validated strictly (`amount=1e5`, `currency=NGN&convert=EUR` and impossible dates are refused).
 
 ## Not built yet
 
 Live cross-venue peg check from DEX pools, and a Blockscout on-chain supply signal (labelled as non-CMC data).
+
+## Licence
+
+MIT. See `LICENSE`.
