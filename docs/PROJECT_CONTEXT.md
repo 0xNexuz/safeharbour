@@ -22,7 +22,11 @@ One question: "Where should I keep my savings, and can I trust it?" Returns repl
 | Best/worst point per option | VERIFIED by unit tests |
 | Live DEX cross-venue peg check | PLANNED: keyless quota hit 429; holders needs `tokenAddress`; security-detail params unknown |
 | Blockscout supply signal | PLANNED: `/api/v2/tokens/{address}` confirmed reachable by owner |
-| Deploy, demo video, X post, DoraHacks BUIDL | NOT STARTED, need owner authorisation |
+| Deploy | DONE: safeharbour-phi.vercel.app, live mode confirmed by owner |
+| Demo video | DONE: https://youtu.be/Eq3lZhlcCzE (1:54, narrated) |
+| X post | POSTED by owner: https://x.com/magnuskrypt/status/2128114413093671171 |
+| DoraHacks BUIDL | CREATED by owner: https://dorahacks.io/build/52967 |
+| Hackathon submission form (X post URL field) | UNVERIFIED: owner to confirm it was submitted |
 
 ## Evidence
 - 2026-12-02: `npx vitest run` 17 passed; `npx next build` succeeded; `npx tsc --noEmit` clean.
@@ -56,6 +60,8 @@ One question: "Where should I keep my savings, and can I trust it?" Returns repl
 - 2026-12-02: Owner authorised GitHub repo `0xNexuz/safeharbour` and a Vercel deploy. Owner asked for more currencies, best point per option and a cross-currency comparison.
 - 2026-12-02: Owner supplied three monochrome references (ink-cartoon site, filing-drawer poster, dissolving-head poster) and asked for one combined original artwork with currency mascots. Motifs taken: thick ink outlines and halftone, index tabs and a drawer, a drifting trail of fragments. No characters, wording or layouts copied.
 - 2026-12-02: Compare table uses derived local prices to stay inside the Basic plan's 50 requests a minute.
+
+- 2026-12-02: Owner published the video, X post and BUIDL; README links filled in.
 
 ## Next authorised action
 Owner confirms the comparison table on the deployment and which currencies show "unavailable". Then: DEX cross-venue peg check, Blockscout signal, demo video, X post, DoraHacks BUIDL.

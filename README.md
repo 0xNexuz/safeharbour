@@ -7,8 +7,9 @@ Crypto returns are quoted in dollars. Savers in Nigeria, Turkey or Argentina liv
 Built for **Build with CMC: API Hackathon, Round 2** (DoraHacks). Track: **Data and Visualisation**.
 
 - Live demo: https://safeharbour-phi.vercel.app
-- Demo video: _TODO_
-- X post (#BuildwithCMC): _TODO_
+- Demo video: https://youtu.be/Eq3lZhlcCzE
+- X post (#BuildwithCMC): https://x.com/magnuskrypt/status/2128114413093671171
+- DoraHacks BUIDL: https://dorahacks.io/build/52967
 
 ## What it does
 
