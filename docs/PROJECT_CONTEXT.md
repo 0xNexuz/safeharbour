@@ -1,0 +1,50 @@
+# Project context: Safe Harbour
+
+_Last updated: 2026-12-02_
+
+## Goal
+Entry for Build with CMC: API Hackathon, Round 2 (DoraHacks), Data and Visualisation track.
+Submissions close Wed 9 Dec 2026, 23:59 UTC. Prizes are API grants and swag, no cash.
+
+## Approved direction (APPROVED by owner, 2026-12-02)
+One question: "Where should I keep my savings, and can I trust it?" Returns replay in local currency plus a trust verdict per option. Staying on the CMC Basic plan for now; Blockscout may be added as a labelled extra signal.
+
+## Status
+| Item | State |
+| --- | --- |
+| Replay engine (`lib/replay.ts`) | VERIFIED: unit tests on real captured data |
+| Peg record and gold parity (`lib/trust.ts`) | VERIFIED: unit tests on real captured data |
+| API route, sample mode | VERIFIED: built, started, queried; input validation checked |
+| Page (desktop and mobile) | VERIFIED in sample mode by screenshot; no console errors |
+| Live CMC fetch (`lib/cmc.ts`) | VERIFIED by owner locally for NGN, TRY, ARS (v1). Rewritten since (Data Cache, fixed window): mocked tests pass, live re-check on deployment PENDING |
+| 19-currency allowlist | IMPLEMENTED; 16 currencies UNVERIFIED against live CMC |
+| Compare table (`lib/compare.ts`, `/api/compare`) | IMPLEMENTED; core VERIFIED by unit tests; live UNVERIFIED |
+| Best/worst point per option | VERIFIED by unit tests |
+| Live DEX cross-venue peg check | PLANNED: keyless quota hit 429; holders needs `tokenAddress`; security-detail params unknown |
+| Blockscout supply signal | PLANNED: `/api/v2/tokens/{address}` confirmed reachable by owner |
+| Deploy, demo video, X post, DoraHacks BUIDL | NOT STARTED, need owner authorisation |
+
+## Evidence
+- 2026-12-02: `npx vitest run` 17 passed; `npx next build` succeeded; `npx tsc --noEmit` clean.
+- 2026-12-02: `GET /api/harbour?currency=NGN&amount=50000` returned 200 in sample mode; bad currency, amount and start each returned 400.
+- Owner's probe on Basic plan: 12-month daily history in NGN works; RWA latest works; RWA history, OHLCV and market-pairs are refused.
+
+- 2026-12-02 (later): `npx vitest run` 40 passed in 3 files; build and typecheck clean; route fuzzing returned 400 for `currency=usd`, `currency=NGN&convert=EUR`, `amount=1e5|0x10|-1|99999999999999`, `start=2026-13-45`; security headers present.
+- Owner screenshots, live mode: TRY USDC +10.4%, ARS USDC +9.9%, both with USDT/USDC "holding".
+
+## Known facts from the data
+- Dec 2025 to Dec 2026: USDT/NGN fell from about 1451 to 1356, so naira cash beat USDT, PAXG and BTC in naira terms.
+- USDC stayed within 0.05% of $1 on daily closes.
+- CGO and VNXAU gold tokens are priced per gram.
+
+## Decision log
+- 2026-12-02: Dropped "Exit Check" (an existing entry, Covex, already covers it).
+- 2026-12-02: Combined Local Lens and Peg Check into Safe Harbour.
+- 2026-12-02: Owner chose to stay on Basic for now.
+- 2026-12-02: Chart plots value against money put in, not absolute value, so differences are readable.
+
+- 2026-12-02: Owner authorised GitHub repo `0xNexuz/safeharbour` and a Vercel deploy. Owner asked for more currencies, best point per option and a cross-currency comparison.
+- 2026-12-02: Compare table uses derived local prices to stay inside the Basic plan's 50 requests a minute.
+
+## Next authorised action
+Owner adds `CMC_API_KEY` in Vercel project settings (the assistant does not handle keys), then live mode and the compare table are re-checked on the deployment.
