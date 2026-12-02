@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { CompareResult } from "../lib/compare-core";
 import { CURRENCY_LIST } from "../lib/currencies";
 import { money, pct } from "../lib/format";
@@ -10,8 +10,10 @@ const COLORS: Record<string, string> = { CASH: "#15233b", USDT: "#1f6f5c", USDC:
 
 function Chart({ data }: { data: HarbourResult }) {
   const W = 960, H = 340, L = 52, R = 10, T = 14, B = 28;
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [hover, setHover] = useState<number | null>(null);
   // Plot each holding against the money put in, so 0% means "exactly what you saved".
-  const rel = data.options.map((o) => ({ key: o.key, label: o.label, vals: o.timeline.map((t) => (t.value / t.contributed - 1) * 100) }));
+  const rel = data.options.map((o) => ({ key: o.key, label: o.label, vals: o.timeline.map((t) => (t.value / t.contributed - 1) * 100), abs: o.timeline.map((t) => t.value) }));
   const all = rel.flatMap((r) => r.vals);
   const lo = Math.min(-2, Math.floor(Math.min(...all) / 5) * 5);
   const hi = Math.max(2, Math.ceil(Math.max(...all) / 5) * 5);
@@ -24,9 +26,34 @@ function Chart({ data }: { data: HarbourResult }) {
   const step = hi - lo > 40 ? 10 : 5;
   const yt: number[] = [];
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) yt.push(v);
+
+  const locate = (clientX: number) => {
+    const box = svgRef.current?.getBoundingClientRect();
+    if (!box || box.width === 0) return;
+    const px = ((clientX - box.left) / box.width) * W;
+    const i = Math.round(((px - L) / (W - L - R)) * (n - 1));
+    setHover(Math.max(0, Math.min(n - 1, i)));
+  };
+  const h = hover;
+  const order = h === null ? [] : [...rel].sort((a, b) => b.vals[h] - a.vals[h]);
+
   return (
     <div className="card chart">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Each option's value compared with the money put in, in ${data.currency}`}>
+      <div className="readout" aria-live="polite">
+        {h === null ? (
+          <span className="small">Move across the chart to read any day.</span>
+        ) : (
+          <>
+            <strong>{dates[h]}</strong>
+            {order.map((r) => (
+              <span key={r.key}><i className="swatch" style={{ background: COLORS[r.key] ?? "#555" }} />{r.label}: {r.key === "CASH" ? money(r.abs[h], data.currency) : `${money(r.abs[h], data.currency)} (${pct(r.vals[h])})`}</span>
+            ))}
+          </>
+        )}
+      </div>
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Each option's value compared with the money put in, in ${data.currency}`}
+        onMouseMove={(e) => locate(e.clientX)} onMouseLeave={() => setHover(null)}
+        onTouchStart={(e) => locate(e.touches[0].clientX)} onTouchMove={(e) => locate(e.touches[0].clientX)}>
         {yt.map((v) => (
           <g key={v}>
             <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#e4ddcf" />
@@ -34,20 +61,32 @@ function Chart({ data }: { data: HarbourResult }) {
           </g>
         ))}
         <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} stroke="#15233b" strokeDasharray="6 5" strokeWidth="1.6" />
-        {rel.filter((r) => r.key !== "CASH").map((r) => (
-          <path key={r.key} d={path(r.vals)} fill="none" stroke={COLORS[r.key] ?? "#555"} strokeWidth={r.key === data.verdict.winner ? 3 : 1.8} strokeLinejoin="round" strokeDasharray={r.key === "USDC" ? "2 5" : undefined} />
-        ))}
-        {rel.filter((r) => r.key !== "CASH").map((r) => {
-          const peak = Math.max(...r.vals);
-          if (peak <= 0.05) return null;
-          const i = r.vals.indexOf(peak);
-          return (
-            <g key={r.key + "-peak"}>
-              <circle cx={x(i)} cy={y(peak)} r="4.5" fill="#fbf9f4" stroke={COLORS[r.key] ?? "#555"} strokeWidth="2" />
-              <title>{`${r.label} best point: ${pct(peak)} on ${dates[i]}`}</title>
-            </g>
-          );
-        })}
+        <g key={`${data.currency}-${data.mode}-${data.window.start}`}>
+          {rel.filter((r) => r.key !== "CASH").map((r) =>
+            r.key === "USDC" ? (
+              <path key={r.key} d={path(r.vals)} fill="none" stroke={COLORS[r.key]} strokeWidth="1.8" strokeLinejoin="round" strokeDasharray="2 5" className="fade" />
+            ) : (
+              <path key={r.key} d={path(r.vals)} fill="none" stroke={COLORS[r.key] ?? "#555"} strokeWidth={r.key === data.verdict.winner ? 3 : 1.8} strokeLinejoin="round" pathLength={1} className="draw" />
+            ),
+          )}
+          {rel.filter((r) => r.key !== "CASH").map((r) => {
+            const peak = Math.max(...r.vals);
+            if (peak <= 0.05) return null;
+            const i = r.vals.indexOf(peak);
+            return (
+              <g key={r.key + "-peak"} className="fade late">
+                <circle cx={x(i)} cy={y(peak)} r="4.5" fill="#fbf9f4" stroke={COLORS[r.key] ?? "#555"} strokeWidth="2" />
+                <title>{`${r.label} best point: ${pct(peak)} on ${dates[i]}`}</title>
+              </g>
+            );
+          })}
+        </g>
+        {h !== null && (
+          <g pointerEvents="none">
+            <line x1={x(h)} x2={x(h)} y1={T} y2={H - B} stroke="#15233b" strokeWidth="1" opacity="0.45" />
+            {rel.map((r) => <circle key={r.key} cx={x(h)} cy={y(r.vals[h])} r="4" fill={COLORS[r.key] ?? "#555"} stroke="#fbf9f4" strokeWidth="1.5" />)}
+          </g>
+        )}
         {xt.map((i) => (
           <text key={i} x={x(i)} y={H - 8} fontSize="12" fill="#5d6779" textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"}>{dates[i]}</text>
         ))}
@@ -226,15 +265,16 @@ export default function Page() {
 
           <section>
             <h3>Receipts</h3>
-            <p className="sub">Every number above comes from these CoinMarketCap API calls. The API key is never shown.{data.plan?.creditsLeft != null ? ` Credits left this month: ${data.plan.creditsLeft.toLocaleString("en-US")}.` : ""}</p>
-            <div className="card">
+            <p className="sub">Every number above comes from CoinMarketCap API calls you can inspect. The API key is never shown.</p>
+            <details className="card receipts">
+              <summary>Show the {data.receipts.length} API calls behind these numbers</summary>
               {data.receipts.map((r, i) => (
                 <details className="receipt" key={i}>
                   <summary><strong>{r.label}</strong><code>{r.endpoint}</code><span className="small">{r.mode} · {r.fetchedAt}{r.creditCount != null ? ` · ${r.creditCount} credit(s)` : ""}</span></summary>
                   <pre>{`GET ${r.request}\n\n${JSON.stringify(r.excerpt, null, 2)}`}</pre>
                 </details>
               ))}
-            </div>
+            </details>
           </section>
 
           <section>

@@ -1,7 +1,7 @@
 import "server-only";
 import sampleHistory from "../data/sample/history.json";
 import sampleGold from "../data/sample/rwa-gold-latest.json";
-import { CmcError, daysAgo, hasKey, history, keyInfo, rwaGoldLatest } from "./cmc";
+import { CmcError, daysAgo, hasKey, history, rwaGoldLatest } from "./cmc";
 import { type Currency } from "./currencies";
 import { money } from "./format";
 import { multiplySeries, rank, replayAsset, replayCash, seriesDates } from "./replay";
@@ -34,7 +34,6 @@ export interface HarbourResult {
     gold: { reference: number | null; checks: GoldTokenCheck[] };
     thresholds: { pegWobblePct: number; pegBrokenPct: number; goldWobblePct: number; goldBrokenPct: number };
   };
-  plan: { monthlyLimit: number | null; creditsLeft: number | null } | null;
   receipts: (Receipt & { label: string })[];
   notes: string[];
 }
@@ -50,7 +49,6 @@ interface Loaded {
   local: Record<string, Series>;
   usd: Record<string, Point[]>;
   gold: { tokens: any[]; receipt: Receipt };
-  plan: HarbourResult["plan"];
   clamped: boolean;
   receipts: (Receipt & { label: string })[];
   notes: string[];
@@ -82,7 +80,6 @@ function loadSample(): Loaded {
     local,
     usd: { USDC: S.USDC_USD.points },
     gold: { tokens: goldAsset.tokens, receipt: goldReceipt },
-    plan: null,
     clamped: false,
     receipts: [
       rc("USDT in NGN, daily", S.USDT_NGN),
@@ -131,15 +128,8 @@ async function loadLive(currency: Currency): Promise<Loaded> {
     notes.push(`Gold wrapper check unavailable: ${(e as Error).message}`);
   }
 
-  let plan: HarbourResult["plan"] = null;
-  try {
-    const k = await keyInfo();
-    plan = { monthlyLimit: k.monthlyLimit, creditsLeft: k.creditsLeft };
-  } catch {
-    /* plan info is optional */
-  }
   if (clamped) notes.push("Your CoinMarketCap plan limits history, so the window starts later than requested.");
-  return { mode: "live", local, usd, gold, plan, clamped, receipts, notes };
+  return { mode: "live", local, usd, gold, clamped, receipts, notes };
 }
 
 export async function buildHarbour(input: HarbourInput): Promise<HarbourResult> {
@@ -215,7 +205,6 @@ export async function buildHarbour(input: HarbourInput): Promise<HarbourResult> 
       gold,
       thresholds: { pegWobblePct: PEG_WOBBLE_PCT, pegBrokenPct: PEG_BROKEN_PCT, goldWobblePct: GOLD_WOBBLE_PCT, goldBrokenPct: GOLD_BROKEN_PCT },
     },
-    plan: data.plan,
     receipts: data.receipts,
     notes: [
       ...data.notes,

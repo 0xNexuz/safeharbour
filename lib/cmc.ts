@@ -125,11 +125,3 @@ export async function rwaGoldLatest(): Promise<{ tokens: any[]; averageTokenized
     receipt: { ...receipt, excerpt: { name: asset.name, average_tokenized_price: asset.average_tokenized_price, tokens: (asset.tokens ?? []).slice(0, 3) } },
   };
 }
-
-export async function keyInfo(): Promise<{ monthlyLimit: number | null; creditsLeft: number | null }> {
-  const { body } = await cmcGet("/v1/key/info", {}, 300);
-  return {
-    monthlyLimit: body?.data?.plan?.credit_limit_monthly ?? null,
-    creditsLeft: body?.data?.usage?.current_month?.credits_left ?? null,
-  };
-}

@@ -32,6 +32,9 @@ One question: "Where should I keep my savings, and can I trust it?" Returns repl
 - 2026-12-02 (later): `npx vitest run` 40 passed in 3 files; build and typecheck clean; route fuzzing returned 400 for `currency=usd`, `currency=NGN&convert=EUR`, `amount=1e5|0x10|-1|99999999999999`, `start=2026-13-45`; security headers present.
 - Owner screenshots, live mode: TRY USDC +10.4%, ARS USDC +9.9%, both with USDT/USDC "holding".
 
+- 2026-12-02: Owner confirmed LIVE mode on the Vercel deployment (safeharbour-phi.vercel.app) for PKR; one receipt showed 0 credits with an earlier timestamp, consistent with the Data Cache serving it.
+- 2026-12-02: Chart hover readout, collapsed receipts and removal of the public credit count checked in a headless browser (desktop and mobile), no console errors; 40 tests pass.
+
 ## Known facts from the data
 - Dec 2025 to Dec 2026: USDT/NGN fell from about 1451 to 1356, so naira cash beat USDT, PAXG and BTC in naira terms.
 - USDC stayed within 0.05% of $1 on daily closes.
@@ -47,4 +50,4 @@ One question: "Where should I keep my savings, and can I trust it?" Returns repl
 - 2026-12-02: Compare table uses derived local prices to stay inside the Basic plan's 50 requests a minute.
 
 ## Next authorised action
-Owner adds `CMC_API_KEY` in Vercel project settings (the assistant does not handle keys), then live mode and the compare table are re-checked on the deployment.
+Owner confirms the comparison table on the deployment and which currencies show "unavailable". Then: DEX cross-venue peg check, Blockscout signal, demo video, X post, DoraHacks BUIDL.

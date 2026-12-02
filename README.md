@@ -19,7 +19,8 @@ Built for **Build with CMC: API Hackathon, Round 2** (DoraHacks). Track: **Data 
    - Tokenised gold: every wrapper from the RWA endpoint compared with the median of liquid wrappers. Wobbling at 0.75%, broken at 3%. Gram-priced wrappers are converted to troy ounces first; wrappers under $100,000 of 24h volume are not judged.
 4. **Compare.** The same plan in 19 currencies, sorted by how far the dollar moved against each. Where the dollar gained, stablecoins protected savers; where it fell, local cash did.
 5. **Best and worst point.** For every option, the day it stood furthest above and furthest below the money put in.
-6. **Receipts.** Every number links to the exact CoinMarketCap request and an excerpt of the response. The API key is never shown.
+6. **Read any day.** Move across the chart to see every option's value on that date.
+7. **Receipts.** Every number links to the exact CoinMarketCap request and an excerpt of the response. The API key is never shown.
 
 All verdicts are deterministic code in `lib/`. There is no LLM in the loop.
 
@@ -29,7 +30,6 @@ All verdicts are deterministic code in `lib/`. There is no LLM in the loop.
 | --- | --- |
 | `GET /v2/cryptocurrency/quotes/historical` | Daily prices of USDT, USDC, PAXG and BTC in the local currency (`convert=NGN` etc.), and USDT/USDC in USD for the peg record |
 | `GET /v5/real-world-assets/quotes/latest` | All tokenised-gold wrappers, their issuers, prices and volume |
-| `GET /v1/key/info` | Plan and remaining credits shown beside the receipts |
 
 The comparison table costs one call per currency (USDT in that currency) plus three shared USD series. It derives local gold and Bitcoin prices as USD price times each day's exchange rate, and says so on the page.
 

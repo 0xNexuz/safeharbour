@@ -59,3 +59,17 @@ pre { background: #ebe6da; padding: 10px; border-radius: 4px; overflow-x: auto; 
 details.receipt summary code { overflow-wrap: anywhere; }
 button.link { background: none; color: var(--ink); padding: 0; border-radius: 0; text-decoration: underline; text-underline-offset: 3px; text-align: left; }
 .legend .dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--muted); display: inline-block; }
+.readout { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; min-height: 26px; font-size: 13px; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.readout span { display: inline-flex; align-items: center; gap: 6px; }
+.chart svg { cursor: crosshair; touch-action: pan-y; }
+details.receipts > summary { cursor: pointer; font-weight: 600; }
+details.receipts[open] > summary { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+@media (prefers-reduced-motion: no-preference) {
+  .draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.1s ease-out forwards; }
+  .fade { opacity: 0; animation: fadein 0.5s ease-out 0.5s forwards; }
+  .fade.late { animation-delay: 1s; }
+}
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes fadein { to { opacity: 1; } }
+.readout { min-height: 46px; align-content: flex-start; }
+@media (max-width: 640px) { .readout { min-height: 132px; } }
