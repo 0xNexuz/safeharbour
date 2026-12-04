@@ -13,6 +13,9 @@ export const STYLE: Record<string, { stroke: string; width: number; dash?: strin
   BTC: { stroke: "#8b8b86", width: 2.4, short: "BTC" },
 };
 
+/** Marker captions sit on a paper-coloured halo so a line passing behind them never cuts the letters. */
+const LABEL = { fontWeight: 700, textAnchor: "middle" as const, fontFamily: "'Space Mono', ui-monospace, monospace", fill: "#0c0c0c", stroke: "#f6f4ee", strokeWidth: 4, paintOrder: "stroke" as const, strokeLinejoin: "round" as const };
+
 export function Swatch({ k }: { k: string }) {
   const s = STYLE[k] ?? STYLE.USDT;
   return (
@@ -22,7 +25,7 @@ export function Swatch({ k }: { k: string }) {
   );
 }
 
-export default function Chart({ data }: { data: HarbourResult }) {
+export default function Chart({ data, focus, onFocus }: { data: HarbourResult; focus: string | null; onFocus: (key: string | null) => void }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
   useEffect(() => {
@@ -47,6 +50,9 @@ export default function Chart({ data }: { data: HarbourResult }) {
   const y = (v: number) => T + ((hi - v) / (hi - lo)) * (H - T - B);
   const path = (vals: number[]) => vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   const dates = data.options[0].timeline.map((t) => t.date);
+  const fo = focus ? data.options.find((o) => o.key === focus) : undefined;
+  const idxOf = (d?: string | null) => (d ? dates.indexOf(d) : -1);
+  const toggle = (key: string) => onFocus(focus === key ? null : key);
   const xt = compact ? [0, n - 1] : [0, Math.floor((n - 1) / 2), n - 1];
   const step = hi - lo > 40 || compact ? 10 : 5;
   const yt: number[] = [];
@@ -70,8 +76,16 @@ export default function Chart({ data }: { data: HarbourResult }) {
   return (
     <div className="panel chart" ref={wrapRef}>
       <div className="readout" aria-live="polite">
-        {h === null ? (
-          <span className="mono dim">{compact ? "DRAG ACROSS THE CHART TO READ ANY DAY" : "MOVE ACROSS THE CHART TO READ ANY DAY →"}</span>
+        {h === null && fo ? (
+          <>
+            <strong className="mono"><Swatch k={fo.key} />{fo.label}</strong>
+            <span>ended {money(fo.finalValue, data.currency)} ({pct(fo.returnPct)})</span>
+            <span>best {fo.bestAheadDate && fo.bestAheadPct >= 0.05 ? `${pct(fo.bestAheadPct)} on ${fo.bestAheadDate}` : "never above"}</span>
+            <span>worst {fo.worstUnderwaterDate && fo.worstUnderwaterPct <= -0.05 ? `${pct(fo.worstUnderwaterPct)} on ${fo.worstUnderwaterDate}` : "never below"}</span>
+            <button type="button" className="clear mono" onClick={() => onFocus(null)}>SHOW ALL</button>
+          </>
+        ) : h === null ? (
+          <span className="mono dim">{compact ? "DRAG ACROSS THE CHART TO READ ANY DAY. TAP A LEGEND ITEM TO ISOLATE IT" : "MOVE ACROSS THE CHART TO READ ANY DAY →"}</span>
         ) : (
           <>
             <strong className="mono">{dates[h]}</strong>
@@ -93,11 +107,12 @@ export default function Chart({ data }: { data: HarbourResult }) {
             <text x={L - 8} y={y(v) + 4} fontSize={FS} fill="#0c0c0c" textAnchor="end" fontFamily="'Space Mono', ui-monospace, monospace">{v > 0 ? "+" : ""}{v.toFixed(0)}%</text>
           </g>
         ))}
-        <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} stroke={STYLE.CASH.stroke} strokeDasharray={STYLE.CASH.dash} strokeWidth={STYLE.CASH.width} />
+        <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} stroke={STYLE.CASH.stroke} strokeDasharray={STYLE.CASH.dash} strokeWidth={focus === "CASH" ? 3.4 : STYLE.CASH.width} style={{ opacity: focus && focus !== "CASH" ? 0.45 : 1, transition: "opacity .3s" }} />
         <g clipPath={`url(#${clip})`}>
           {rel.filter((r) => r.key !== "CASH").map((r) => {
             const s = STYLE[r.key] ?? STYLE.USDT;
-            return <path key={r.key} d={path(r.vals)} fill="none" stroke={s.stroke} strokeWidth={r.key === data.verdict.winner ? s.width + 1.2 : s.width} strokeDasharray={s.dash} strokeLinejoin="round" strokeLinecap="round" />;
+            const bold = focus ? r.key === focus : r.key === data.verdict.winner;
+            return <path key={r.key} d={path(r.vals)} fill="none" stroke={s.stroke} strokeWidth={bold ? s.width + (focus ? 1.4 : 1.2) : s.width} strokeDasharray={s.dash} strokeLinejoin="round" strokeLinecap="round" style={{ opacity: focus && r.key !== focus ? 0.14 : 1, transition: "opacity .3s, stroke-width .3s" }} />;
           })}
         </g>
         <g key={`p${data.currency}${data.window.start}`} className="late">
@@ -106,14 +121,28 @@ export default function Chart({ data }: { data: HarbourResult }) {
             if (peak <= 0.05) return null;
             const i = r.vals.indexOf(peak);
             return (
-              <g key={r.key}>
-                <circle cx={x(i)} cy={y(peak)} r="5" fill="#f6f4ee" stroke="#0c0c0c" strokeWidth="2" />
+              <g key={r.key} style={{ opacity: focus && r.key !== focus ? 0.14 : 1, transition: "opacity .3s" }}>
+                <circle cx={x(i)} cy={y(peak)} r={r.key === focus ? 6.5 : 5} fill="#f6f4ee" stroke="#0c0c0c" strokeWidth="2" />
                 <title>{`${r.label} best point: ${pct(peak)} on ${dates[i]}`}</title>
               </g>
             );
           })}
+          {fo && fo.key !== "CASH" && (() => {
+            const r = rel.find((q) => q.key === fo.key)!;
+            const clampX = (v: number) => Math.max(L + 22, Math.min(W - R - 22, v));
+            const out = [];
+            const bi = fo.bestAheadPct >= 0.05 ? idxOf(fo.bestAheadDate) : -1;
+            if (bi >= 0) out.push(<text key="b" x={clampX(x(bi))} y={Math.max(T + 10, y(r.vals[bi]) - 12)} {...LABEL} fontSize={FS - 2}>BEST</text>);
+            const wi = fo.worstUnderwaterPct <= -0.05 ? idxOf(fo.worstUnderwaterDate) : -1;
+            if (wi >= 0) {
+              const wy = y(r.vals[wi]);
+              out.push(<rect key="ws" x={x(wi) - 5} y={wy - 5} width="10" height="10" transform={`rotate(45 ${x(wi)} ${wy})`} fill="#0c0c0c" stroke="#f6f4ee" strokeWidth="1.5" />);
+              out.push(<text key="w" x={clampX(x(wi))} y={wy + 20 > H - B ? wy - 12 : wy + 20} {...LABEL} fontSize={FS - 2}>WORST</text>);
+            }
+            return out;
+          })()}
           {ends.map((e) => (
-            <text key={e.key} x={W - R + 8} y={e.y + 4} fontSize={FS - 1} fontWeight="700" fontFamily="'Space Mono', ui-monospace, monospace" fill="#0c0c0c">{STYLE[e.key]?.short}</text>
+            <text key={e.key} x={W - R + 8} y={e.y + 4} fontSize={FS - 1} fontWeight="700" fontFamily="'Space Mono', ui-monospace, monospace" fill="#0c0c0c" textDecoration={focus === e.key ? "underline" : undefined} style={{ cursor: "pointer", opacity: focus && focus !== e.key ? 0.3 : 1, transition: "opacity .3s" }} onClick={() => toggle(e.key)}>{STYLE[e.key]?.short}</text>
           ))}
         </g>
         {h !== null && (
@@ -127,8 +156,13 @@ export default function Chart({ data }: { data: HarbourResult }) {
         ))}
       </svg>
       <div className="legend mono">
-        {data.options.map((o) => <span key={o.key}><Swatch k={o.key} />{o.label}{o.key === "CASH" ? " = the 0% line" : ""}</span>)}
+        {data.options.map((o) => (
+          <button type="button" key={o.key} className={`lg ${focus === o.key ? "on" : ""}`} aria-pressed={focus === o.key} onClick={() => toggle(o.key)}>
+            <Swatch k={o.key} />{o.label}{o.key === "CASH" ? " = the 0% line" : ""}
+          </button>
+        ))}
         <span><i className="dot" />best point</span>
+        {fo && fo.key !== "CASH" && <span><i className="dia" />worst point</span>}
       </div>
     </div>
   );

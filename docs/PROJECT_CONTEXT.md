@@ -63,5 +63,7 @@ One question: "Where should I keep my savings, and can I trust it?" Returns repl
 
 - 2026-12-02: Owner published the video, X post and BUIDL; README links filled in.
 
+- 2026-12-04: Owner found the option rows did nothing on tap or click and only the underlined name worked in the compare table. Option rows now isolate that option on the chart (others fade, best and worst points marked, readout shows the dates; legend items and end labels do the same, tap again or Show all to clear). Whole compare rows now replay that currency. Checked in headless Chrome with mouse and with touch emulation at 390 px, plus keyboard Enter on the row button. The compare table was tested against a stubbed response because sample mode only covers NGN. 44 tests pass.
+
 ## Next authorised action
 Owner confirms the comparison table on the deployment and which currencies show "unavailable". Then: DEX cross-venue peg check, Blockscout signal, demo video, X post, DoraHacks BUIDL.

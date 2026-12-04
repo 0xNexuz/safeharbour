@@ -34,6 +34,7 @@ export default function Page() {
   const [error, setError] = useState<{ error: string; hint?: string | null } | null>(null);
   const [loading, setLoading] = useState(false);
   const [compare, setCompare] = useState<CompareResult | null>(null);
+  const [focus, setFocus] = useState<string | null>(null);
   const crewRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async (cur: string, amt: string) => {
@@ -64,6 +65,7 @@ export default function Page() {
     if (!c) return;
     setCurrency(c.code);
     setAmount(String(c.amount));
+    setFocus(null);
     load(c.code, String(c.amount));
     // Keep the chosen coinling in view inside the horizontally scrolling row.
     const row = crewRef.current;
@@ -71,6 +73,17 @@ export default function Page() {
     if (row && btn) row.scrollTo({ left: btn.offsetLeft - row.clientWidth / 2 + btn.offsetWidth / 2, behavior: "smooth" });
     if (scroll) document.getElementById("verdict")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+
+  /** Isolate one option on the chart; tap it again to show all. Bring the chart into view if the row was far from it. */
+  const toggleFocus = (key: string) => {
+    setFocus((f) => (f === key ? null : key));
+    const el = document.getElementById("replay-chart");
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const visible = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0);
+    if (visible < r.height * 0.7) el.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+  const scrollToVerdict = () => document.getElementById("verdict")?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   const cur = CURRENCY_LIST.find((c) => c.code === currency)!;
   const moveOf = (code: string) => compare?.rows.find((r) => r.currency === code)?.dollarMovePct ?? null;
@@ -157,21 +170,26 @@ export default function Page() {
                 <h2>The replay</h2>
                 <p>One deposit on the first day of each month, bought at that day&apos;s price. Above the dashed line your holding was worth more than you had saved; below it, less.</p>
               </div>
-              <Chart data={data} />
+              <div id="replay-chart"><Chart data={data} focus={focus} onFocus={(k) => (k === null ? setFocus(null) : toggleFocus(k))} /></div>
             </Reveal>
 
             <Reveal>
               <div className="section-head">
                 <h2>How each option ended</h2>
-                <p>Ranked by final value. Best and worst point are the furthest each holding stood above, or below, the money put in by that day.</p>
+                <p>Ranked by final value. Best and worst point are the furthest each holding stood above, or below, the money put in by that day. Tap a row to isolate it on the chart.</p>
               </div>
               <div className="panel scroll">
                 <table>
                   <thead><tr><th>Option</th><th className="num hide-s">Put in</th><th className="num">Ended at</th><th className="num">Return</th><th className="num hide-s">Best point</th><th className="num hide-s">Worst point</th><th>Trust</th></tr></thead>
-                  <tbody>
+                  <tbody className={focus ? "hasfocus" : ""}>
                     {data.options.map((o) => (
-                      <tr key={o.key} className={o.key === data.verdict.winner ? "winner" : ""}>
-                        <td><Swatch k={o.key} /> {o.label}{o.derived && <div className="mono small dim" title={o.derived}>derived series</div>}</td>
+                      <tr key={o.key} className={`pickable ${o.key === data.verdict.winner ? "winner" : ""} ${focus === o.key ? "focus" : ""}`} onClick={() => toggleFocus(o.key)}>
+                        <td>
+                          <button type="button" className="rowpick" aria-pressed={focus === o.key} aria-label={`${focus === o.key ? "Show all options on the chart" : `Show ${o.label} on the chart`}`}>
+                            <Swatch k={o.key} /><span>{o.label}</span>
+                          </button>
+                          {o.derived && <div className="mono small dim" title={o.derived}>derived series</div>}
+                        </td>
                         <td className="num hide-s">{money(o.contributed, data.currency)}</td>
                         <td className="num">{money(o.finalValue, data.currency)}</td>
                         <td className="num"><Signed n={o.returnPct} /></td>
@@ -188,7 +206,7 @@ export default function Page() {
             <Reveal className="band">
               <div className="section-head">
                 <h2>The same plan, everywhere else</h2>
-                <p>Sorted by how far the US dollar moved against each currency. Where the dollar gained, stablecoins protected savers. Where it fell, local cash did. Pick a row to replay it.</p>
+                <p>Sorted by how far the US dollar moved against each currency. Where the dollar gained, stablecoins protected savers. Where it fell, local cash did. Tap anywhere on a row to replay it.</p>
               </div>
               {!compare && <div className="panel mono small">LOADING THE COMPARISON…</div>}
               {compare && !compare.available && <div className="panel mono small">{compare.note}</div>}
@@ -203,9 +221,9 @@ export default function Page() {
                         const cell = (k: string, cls = "") => { const v = get(k); return v ? <td className={`num ${cls}`} title={v.bestAheadDate ? `Best point ${pct(v.bestAheadPct)} on ${v.bestAheadDate}` : undefined}><Signed n={v.returnPct} /></td> : <td className={`num ${cls}`}>n/a</td>; };
                         const m = r.dollarMovePct ?? 0;
                         return (
-                          <tr key={r.currency} className={r.currency === data.currency ? "winner" : ""}>
+                          <tr key={r.currency} className={`pickable ${r.currency === data.currency ? "winner" : ""}`} onClick={() => (r.currency === data.currency ? scrollToVerdict() : pick(r.currency, true))}>
                             <td>
-                              <button type="button" className="rowpick" onClick={() => pick(r.currency, true)}>
+                              <button type="button" className="rowpick" aria-pressed={r.currency === data.currency} aria-label={`Replay the plan in ${r.name}`}>
                                 <Mascot code={c.code} symbol={c.symbol} mood={moodFromDollarMove(r.dollarMovePct)} size={30} idle={false} />
                                 <span>{r.name} <span className="mono small dim">{r.currency}</span></span>
                               </button>
